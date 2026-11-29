@@ -84,7 +84,7 @@ namespace Bomber.Domain.Entities.Bots
             return false;
         }
 
-        private void UpdatePath(GridPosition newTargetGrid)
+        void UpdatePath(GridPosition newTargetGrid)
         {
             GridPosition botGrid = GetGridPosition(CurrentBot.Position);
             currentGrid = botGrid;
@@ -112,7 +112,7 @@ namespace Bomber.Domain.Entities.Bots
             path = newPath;
         }
 
-        private void Move()
+        void Move()
         {
             if (nextGrid.X < 0 || nextGrid.Y < 0)
             {
@@ -159,7 +159,7 @@ namespace Bomber.Domain.Entities.Bots
                 CurrentBot.SetInput(new(false, false, false, true));
         }
 
-        private void Stop()
+        void Stop()
         {
             CurrentBot.SetInput(new(false, false, false, false));
         }

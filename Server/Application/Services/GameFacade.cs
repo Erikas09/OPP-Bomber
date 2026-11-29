@@ -5,6 +5,8 @@ using Bomber.Domain.Enums;
 using Bomber.Domain.Entities.Bots;
 using Bomber.Domain.Maps;
 using Bomber.Domain.Players;
+using Bomber.Application.Services.PowerUps;
+using Bomber.Domain.PowerUps;
 
 namespace Bomber.Application.Services;
 
@@ -14,16 +16,18 @@ public sealed class GameFacade
     private readonly PlayerSystem _players;
     private readonly BombSystem _bombs;
     private readonly Map _map;
+    private readonly PowerUpManager _powerUps;
     private readonly Dictionary<Guid, SpawnPoint> _assignedSpawnPoints = [];
 
     public Lock SyncRoot => _lock;
     public bool IsPaused { get; private set; }
 
-    public GameFacade(Map map, PlayerSystem players, BombSystem bombs)
+    public GameFacade(Map map, PlayerSystem players, BombSystem bombs, PowerUpManager powerUps)
     {
         _map = map;
         _players = players;
         _bombs = bombs;
+        _powerUps = powerUps;
         _map.CaptureInitialLayout();
     }
 
@@ -189,6 +193,7 @@ public sealed class GameFacade
         {
             _bombs.Reset();
             _map.Reset();
+            _powerUps.Reset();
 
             foreach (Player player in _players.GetPlayers())
             {
@@ -285,6 +290,11 @@ public sealed class GameFacade
         return _map;
     }
 
+    public PowerUpManager GetPowerUpManager()
+    {
+        return _powerUps;
+    }
+
     public List<PlaceBombCommand> GetBombCommands()
     {
         return _bombs.GetBombCommands();
@@ -306,6 +316,11 @@ public sealed class GameFacade
     public List<IBomb> GetBombs()
     {
         return _bombs.GetBombs();
+    }
+
+    public List<PowerUp> GetPowerUps()
+    {
+        return _powerUps.GetPowerUps();
     }
 
     public List<Explosion> GetExplosions()

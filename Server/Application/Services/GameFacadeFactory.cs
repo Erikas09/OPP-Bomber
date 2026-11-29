@@ -1,9 +1,11 @@
 ﻿using Bomber.Application.Mediators;
 using Bomber.Application.Publishers;
+using Bomber.Application.Services.PowerUps;
 using Bomber.Domain.Entities.Bots;
 using Bomber.Domain.Maps;
 using Bomber.Domain.Maps.Cells;
 using Bomber.Domain.Players;
+using Bomber.Domain.PowerUps;
 
 namespace Bomber.Application.Services;
 
@@ -14,15 +16,19 @@ public sealed class GameFacadeFactory
     Map _map;
     PlayerSystem _players;
     BombSystem _bombs;
+    PowerUpManager _powerUps;
 
     public GameFacadeFactory(GameEventPublisher eventPublisher)
     {
         _eventPublisher = eventPublisher;
 
         _map = Map.CreateTestMap(Map.MapType.Classic);
+
         Console.WriteLine(
             $"[Flyweight] {_map.Width * _map.Height} map tiles share {MapCellFlyweightFactory.CachedCount} cell objects");
-        _players = new PlayerSystem(_map);
+
+        _powerUps = new PowerUpManager(_map, _eventPublisher);
+        _players = new PlayerSystem(_map, _powerUps);
 
         IBombMediator mediator = new BombMediator(_players, _map, _eventPublisher);
         _bombs = new BombSystem(_map, mediator);
@@ -32,10 +38,11 @@ public sealed class GameFacadeFactory
 
     public GameFacade Create()
     {
-        var game = new GameFacade(_map, _players, _bombs);
+        var game = new GameFacade(_map, _players, _bombs, _powerUps);
 
         BotManager.Instance.OnBombRequest += id => game.PlaceBomb(id, out _);
         BotManager.Instance.GetBombList = game.GetBombs;
+        BotManager.Instance.GetPowerUpList = game.GetPowerUps;
         game.SetGame();
 
         return game;

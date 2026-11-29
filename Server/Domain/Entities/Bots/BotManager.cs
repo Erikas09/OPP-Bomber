@@ -3,6 +3,7 @@ using Bomber.Domain.Builders;
 using Bomber.Domain.Common;
 using Bomber.Domain.Maps;
 using Bomber.Domain.Players;
+using Bomber.Domain.PowerUps;
 
 namespace Bomber.Domain.Entities.Bots
 {
@@ -23,6 +24,8 @@ namespace Bomber.Domain.Entities.Bots
         public Map GameMap { private set; get; }
         Random rng;
 
+        public delegate List<PowerUp> GetPowerUpListHandler();
+        public GetPowerUpListHandler GetPowerUpList;
         public delegate List<IBomb> GetBombListHandler();
         public GetBombListHandler GetBombList;
         public delegate void OnBombRequestHandler(Guid id);
@@ -33,6 +36,7 @@ namespace Bomber.Domain.Entities.Bots
         {
             OnBombRequest = _ => { };
             GetBombList = () => new();
+            GetPowerUpList = () => new();
             rng = new();
             GameMap = map;
             this.players = players;

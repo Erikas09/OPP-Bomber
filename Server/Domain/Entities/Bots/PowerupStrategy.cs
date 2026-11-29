@@ -55,7 +55,7 @@ namespace Bomber.Domain.Entities.Bots
             PowerUp? closest = null;
             float cDistance = float.MaxValue;
 
-            var powerups = Manager.GameMap.GetPowerUps();
+            var powerups = Manager.GetPowerUpList();
 
             foreach (var p in powerups)
             {

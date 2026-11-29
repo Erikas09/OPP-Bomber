@@ -1,5 +1,6 @@
 using Bomber.Application.Models;
 using Bomber.Application.Services;
+using Bomber.Application.Services.PowerUps;
 using Bomber.Domain.Bombs;
 using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Enums;
@@ -60,7 +61,7 @@ public sealed class GameStateBroadcaster
 
             List<BombResponse> bombs = CreateBombResponses();
 
-            List<PowerUpResponse> powerUps = CreatePowerUpResponses(map);
+            List<PowerUpResponse> powerUps = CreatePowerUpResponses(_game.GetPowerUpManager());
 
             List<ExplosionResponse> explosions = CreateExplosionResponses();
 
@@ -172,15 +173,15 @@ public sealed class GameStateBroadcaster
 
         return responses;
     }
-    private static List<PowerUpResponse> CreatePowerUpResponses(Map map)
+    private static List<PowerUpResponse> CreatePowerUpResponses(PowerUpManager powerUpManager)
     {
         List<PowerUpResponse> responses = [];
-        IIterator<PowerUp> iterator = map.CreatePowerUpIterator();
+        IIterator<PowerUp> iterator = powerUpManager.CreatePowerUpIterator();
 
         while (iterator.HasNext())
         {
             PowerUp powerUp = iterator.Next();
-            PowerUpType type = GetPowerUpType(powerUp);
+            PowerUpType type = PowerUp.GetPowerUpType(powerUp);
             PowerUpResponse response = new PowerUpResponse(powerUp.Id, powerUp.position_x, powerUp.position_y, type);
             responses.Add(response);
         }
@@ -211,17 +212,6 @@ public sealed class GameStateBroadcaster
             return MapCellType.IceDestructibleWallSource;
 
         return MapCellType.IceFloor;
-    }
-
-    private static PowerUpType GetPowerUpType(PowerUp powerUp)
-    {
-        if (powerUp is BlastRadiusPowerUp)
-            return PowerUpType.BlastRadius;
-
-        if (powerUp is SpeedPowerUp)
-            return PowerUpType.Speed;
-
-        return PowerUpType.ExtraBomb;
     }
 
     private List<ExplosionResponse> CreateExplosionResponses()

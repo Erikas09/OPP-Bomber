@@ -1,4 +1,5 @@
 ﻿using Bomber.Application.Iterators;
+using Bomber.Application.Services.PowerUps;
 using Bomber.Domain.Common;
 using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Entities.Bots;
@@ -6,7 +7,6 @@ using Bomber.Domain.Enums;
 using Bomber.Domain.Maps;
 using Bomber.Domain.Maps.Cells;
 using Bomber.Domain.Players;
-using Bomber.Domain.PowerUps;
 
 namespace Bomber.Application.Services
 {
@@ -16,15 +16,17 @@ namespace Bomber.Application.Services
 
         private readonly Dictionary<Guid, Player> _players = [];
         readonly Map _map;
+        PowerUpManager _powerUpManager;
 
         public Dictionary<Guid, Player> AllPlayers => _players;
         public int PlayerCount => _players.Count;
 
         bool matchOver = false;
 
-        public PlayerSystem(Map map)
+        public PlayerSystem(Map map, PowerUpManager powerUpManager)
         {
             _map = map;
+            _powerUpManager = powerUpManager;
         }
 
         public void SpawnBots(List<SpawnPoint> spawnPoints)
@@ -223,26 +225,7 @@ namespace Bomber.Application.Services
             else
                 player.VelocityY = 0f;
 
-            PowerUp? powerUp = _map.GetPowerUpByPosition(playerPos);
-
-            if (powerUp is not null)
-            {
-                if (player.PickUpPowerUp(powerUp) == true)
-                    _map.RemovePowerUp(playerPos);
-
-                // 25% chance to spawn new powerup in random location
-                if (Random.Shared.NextDouble() < 0.25)
-                {
-                    PowerUpPrototype clonedPowerUp = powerUp.Clone();
-                    if (clonedPowerUp is PowerUp castedPowerUp)
-                    {
-                        GridPosition pos = _map.GetRandomValidPosition();
-                        castedPowerUp.Move(pos);
-                        _map.AddPowerUp(castedPowerUp);
-                    }
-
-                }
-            }
+            _powerUpManager.CollectPowerUps(player, playerPos);
         }
 
         static float MoveToward(float current, float target, float maxDelta)

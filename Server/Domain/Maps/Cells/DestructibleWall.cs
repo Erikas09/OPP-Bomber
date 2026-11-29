@@ -20,19 +20,5 @@ public abstract class DestructibleWall : Wall, IDestructible
             map.SetCell(position, MapCellFlyweightFactory.Get<ClassicFloor>());
         else
             map.SetCell(position, MapCellFlyweightFactory.Get<IceFloor>());
-
-        int num = Random.Shared.Next(1, 4);
-
-        PowerUpType type =
-            num switch
-            {
-                1 => PowerUpType.ExtraBomb,
-                2 => PowerUpType.BlastRadius,
-                3 => PowerUpType.Speed,
-                _ => throw new InvalidOperationException(),
-            };
-
-        PowerUp powerUp = PowerUpFactory.CreatePowerUp(type, position);
-        map.AddPowerUp(powerUp);
     }
 }

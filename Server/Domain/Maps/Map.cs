@@ -21,7 +21,7 @@ public sealed class Map
     private readonly MapTile[,] _tiles;
     private MapTile[,]? _initialTiles;
     private readonly List<SpawnPoint> _spawnPoints = [];
-    private readonly List<PowerUp> _powerUps;
+
 
     public Guid Id { get; }
     public string Name { get; }
@@ -46,7 +46,7 @@ public sealed class Map
 
         _tiles = new MapTile[width, height];
 
-        _powerUps = new List<PowerUp>();
+
     }
 
     public void CaptureInitialLayout()
@@ -60,7 +60,6 @@ public sealed class Map
             throw new InvalidOperationException("Initial map layout was not captured.");
 
         Array.Copy(_initialTiles, _tiles, _tiles.Length);
-        _powerUps.Clear();
     }
 
     public MapCell GetCell(
@@ -111,11 +110,6 @@ public sealed class Map
     public IIterator<MapTile> CreateMapTileIterator()
     {
         return new MapTileIterator(this);
-    }
-
-    public IIterator<PowerUp> CreatePowerUpIterator()
-    {
-        return new PowerUpIterator([.. _powerUps]);
     }
 
     public List<GridPosition> GetAllWalkablePositions()
@@ -224,33 +218,6 @@ public sealed class Map
         return points;
     }
 
-    public List<PowerUp> GetPowerUps()
-    {
-        return _powerUps;
-    }
-
-    public PowerUp? GetPowerUpByPosition(GridPosition position)
-    {
-        foreach (PowerUp powerUp in _powerUps)
-        {
-            if (powerUp.position_x == position.X && powerUp.position_y == position.Y)
-                return powerUp;
-        }
-
-        return null;
-    }
-    public void RemovePowerUp(GridPosition position)
-    {
-        PowerUp? powerUp = GetPowerUpByPosition(position);
-
-        if (powerUp is not null)
-            _powerUps.Remove(powerUp);
-    }
-    public void AddPowerUp(PowerUp powerUp)
-    {
-        _powerUps.Add(powerUp);
-    }
-
     public GridPosition GetRandomValidPosition()
     {
         while (true)
@@ -264,9 +231,6 @@ public sealed class Map
                 continue;
 
             if (_tiles[x, y].Cell is not Floor)
-                continue;
-
-            if (GetPowerUpByPosition(position) is not null)
                 continue;
 
             return position;
