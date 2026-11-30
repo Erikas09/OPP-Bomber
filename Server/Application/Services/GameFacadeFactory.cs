@@ -4,6 +4,7 @@ using Bomber.Application.Services.PowerUps;
 using Bomber.Domain.Entities.Bots;
 using Bomber.Domain.Maps;
 using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.MapValidation;
 using Bomber.Domain.Players;
 using Bomber.Domain.PowerUps;
 
@@ -29,6 +30,15 @@ public sealed class GameFacadeFactory
 
         _powerUps = new PowerUpManager(_map, _eventPublisher);
         _players = new PlayerSystem(_map, _powerUps);
+
+        var validationChain = new MapValidationChain();
+
+        var expectedPlayers = _players.AllPlayers.Count;
+
+        if (!validationChain.Validate(_map, expectedPlayers))
+        {
+            throw new InvalidOperationException("Map validation failed");
+        }
 
         IBombMediator mediator = new BombMediator(_players, _map, _eventPublisher);
         _bombs = new BombSystem(_map, mediator);
