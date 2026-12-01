@@ -40,14 +40,19 @@ namespace Bomber.Application.Services.PowerUps
 
                 foreach (var pos in positions)
                 {
-                    _powerUpManager.AddPowerUp(CreatePowerup(gameEvent, pos));
+                    PowerUp powerUp = CreatePowerup(gameEvent, pos);
+                    _powerUpManager.AddPowerUp(powerUp);
                 }
             }
         }
 
         protected abstract bool IsEventValid(GameEvent gameEvent);
 
-        protected abstract bool CanSpawn(GameEvent gameEvent);
+        protected virtual bool CanSpawn(GameEvent gameEvent)
+        {
+            return true;
+        }
+
         protected abstract List<GridPosition> GetPositions(GameEvent gameEvent);
         protected abstract PowerUp CreatePowerup(GameEvent gameEvent, GridPosition position);
     }

@@ -21,11 +21,6 @@ namespace Bomber.Application.Services.PowerUps
             return gameEvent is WallDestroyedEvent;
         }
 
-        protected override bool CanSpawn(GameEvent gameEvent)
-        {
-            return true;
-        }
-
         protected override List<GridPosition> GetPositions(GameEvent gameEvent)
         {
             if (gameEvent is WallDestroyedEvent wallDestroyEvent)
@@ -36,7 +31,7 @@ namespace Bomber.Application.Services.PowerUps
 
         protected override PowerUp CreatePowerup(GameEvent gameEvent, GridPosition position)
         {
-            int num = Random.Shared.Next(1, 3);
+            int num = Random.Shared.Next(1, 4);
 
             PowerUpType type =
                 num switch

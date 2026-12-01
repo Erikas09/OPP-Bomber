@@ -24,12 +24,17 @@ public abstract class DestructibleWallSource : Wall, IDestructible
         if (position.X < 0 || position.Y < 0)
             return;
 
+        DestroySelf(map, position);
+
+        foreach (var wall in connectedWalls)
+            wall.Destroy(map);
+    }
+
+    void DestroySelf(Map map, GridPosition position)
+    {
         if (this is ClassicDestructibleWallSource)
             map.SetCell(position, MapCellFlyweightFactory.Get<ClassicFloor>());
         else
             map.SetCell(position, MapCellFlyweightFactory.Get<IceFloor>());
-
-        foreach (var wall in connectedWalls)
-            wall.Destroy(map);
     }
 }
