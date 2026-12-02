@@ -1,6 +1,5 @@
 ﻿using Bomber.Application.Publishers;
 using Bomber.Domain.Common;
-using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Events;
 using Bomber.Domain.Maps;
 using Bomber.Domain.Players;
@@ -33,11 +32,6 @@ namespace Bomber.Application.Services.PowerUps
         public void Reset()
         {
             _powerUps.Clear();
-        }
-
-        public IIterator<PowerUp> CreatePowerUpIterator()
-        {
-            return new PowerUpIterator([.. _powerUps]);
         }
 
         public List<PowerUp> GetPowerUps()

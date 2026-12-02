@@ -176,11 +176,8 @@ public sealed class GameStateBroadcaster
     private static List<PowerUpResponse> CreatePowerUpResponses(PowerUpManager powerUpManager)
     {
         List<PowerUpResponse> responses = [];
-        IIterator<PowerUp> iterator = powerUpManager.CreatePowerUpIterator();
-
-        while (iterator.HasNext())
+        foreach (PowerUp powerUp in powerUpManager.GetPowerUps())
         {
-            PowerUp powerUp = iterator.Next();
             PowerUpType type = PowerUp.GetPowerUpType(powerUp);
             PowerUpResponse response = new PowerUpResponse(powerUp.Id, powerUp.position_x, powerUp.position_y, type);
             responses.Add(response);

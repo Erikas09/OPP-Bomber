@@ -23,6 +23,11 @@ namespace Bomber.Domain.Entities.Bots
             this.strategy = strategy;
         }
 
+        public List<GridPosition> GetRemainingPath()
+        {
+            return strategy.GetRemainingPath();
+        }
+
         public void Update(float deltaTime)
         {
             strategy.Update(deltaTime);

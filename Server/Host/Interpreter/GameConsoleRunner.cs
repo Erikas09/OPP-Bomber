@@ -1,6 +1,5 @@
 ﻿using Bomber.Application.Services;
 using Bomber.Host.Interpreter.Expressions;
-using Microsoft.Extensions.Hosting;
 
 namespace Bomber.Host.Interpreter;
 
@@ -25,7 +24,6 @@ public sealed class GameConsoleRunner : BackgroundService
             {
                 Console.Write("> ");
 
-                // Console.ReadLine may block on Windows; cancel the wait during host shutdown.
                 string? input = await Task.Run(() => Console.ReadLine()).WaitAsync(stoppingToken);
 
                 if (input is null)

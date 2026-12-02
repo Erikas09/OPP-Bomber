@@ -1,5 +1,4 @@
-﻿using Bomber.Application.Iterators;
-using Bomber.Application.Services.PowerUps;
+﻿using Bomber.Application.Services.PowerUps;
 using Bomber.Domain.Common;
 using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Entities.Bots;
@@ -116,7 +115,13 @@ namespace Bomber.Application.Services
 
         List<Player> GetAlivePlayers()
         {
-            return _players.Where(p => p.Value.State == PlayerState.Alive).Select(p => p.Value).ToList();
+            List<Player> players = [];
+            IIterator<Player> iterator = CreatePlayerIterator(PlayerIteratorMode.Alive);
+
+            while (iterator.HasNext())
+                players.Add(iterator.Next());
+
+            return players;
         }
 
         public void SetPlayerInput(Guid playerId, PlayerInput input)
@@ -131,21 +136,21 @@ namespace Bomber.Application.Services
                 return [.. _players.Values];
         }
 
-        public IIterator<Player> CreatePlayerIterator()
+        public IIterator<Player> CreatePlayerIterator(PlayerIteratorMode mode = PlayerIteratorMode.All)
         {
             lock (_lock)
-                return new PlayerIterator(new Dictionary<Guid, Player>(_players));
+                return new PlayerIterator(_players, mode);
         }
 
         public void Update(float deltaTime)
         {
-            IIterator<Player> iterator = CreatePlayerIterator();
+            IIterator<Player> iterator = CreatePlayerIterator(PlayerIteratorMode.Alive);
 
             while (iterator.HasNext())
             {
                 Player player = iterator.Next();
 
-                if (player.State == PlayerState.Alive && !matchOver)
+                if (!matchOver)
                     UpdatePlayer(player, player.Input, deltaTime);
             }
         }

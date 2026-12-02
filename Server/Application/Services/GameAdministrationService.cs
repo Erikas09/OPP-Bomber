@@ -1,4 +1,5 @@
-﻿using Bomber.Domain.Entities.Bots;
+﻿using Bomber.Domain.Common;
+using Bomber.Domain.Entities.Bots;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Players;
 
@@ -84,7 +85,20 @@ public sealed class GameAdministrationService
                 return "No bots in the game.";
 
             return string.Join(Environment.NewLine, bots.Select(b =>
-                $"{b.Id} | {b.Name} | {b.State} | Lives: {b.Lives}"));
+                $"{b.Id} | {b.Name} | {b.State} | Lives: {b.Lives} | Path: {FormatPath(b)}"));
         }
+    }
+
+    private static string FormatPath(Bot bot)
+    {
+        if (bot.State == PlayerState.Dead)
+            return "-";
+
+        List<GridPosition> positions = bot.GetRemainingPath();
+
+        if (positions.Count == 0)
+            return "-";
+
+        return string.Join(" -> ", positions.Select(p => $"({p.X}, {p.Y})"));
     }
 }

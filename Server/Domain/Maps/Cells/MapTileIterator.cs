@@ -1,6 +1,5 @@
 ﻿using Bomber.Domain.Common;
 using Bomber.Domain.Common.Interfaces;
-using Bomber.Domain.Maps;
 
 namespace Bomber.Domain.Maps.Cells;
 

@@ -1,8 +1,4 @@
 ﻿using Bomber.Domain.Common;
-using Bomber.Domain.Players;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Bomber.Domain.Entities.Bots
 {
@@ -19,7 +15,7 @@ namespace Bomber.Domain.Entities.Bots
 
         float pathUpdateTimer;
 
-        Stack<GridPosition> path = new();
+        BotPathIterator path = new(new Stack<GridPosition>());
 
         GridPosition currentGrid;
         GridPosition targetGrid;
@@ -52,8 +48,9 @@ namespace Bomber.Domain.Entities.Bots
 
             GridPosition target;
 
-            if(!FindTarget(out target))
+            if (!FindTarget(out target))
             {
+                ClearPath();
                 Stop();
                 return;
             }
@@ -62,7 +59,7 @@ namespace Bomber.Domain.Entities.Bots
 
             bool targetMoved = newTargetGrid.X != targetGrid.X || newTargetGrid.Y != targetGrid.Y;
 
-            bool needsPath = path.Count == 0 || targetMoved || pathUpdateTimer <= 0f;
+            bool needsPath = (!path.HasNext() && (nextGrid.X < 0 || nextGrid.Y < 0)) || targetMoved || pathUpdateTimer <= 0f;
 
             if (needsPath)
             {
@@ -91,33 +88,55 @@ namespace Bomber.Domain.Entities.Bots
 
             targetGrid = newTargetGrid;
 
-            Stack<GridPosition> newPath = Manager.FindPath(currentGrid, targetGrid);
+            bool hasWaypoint = Manager.GameMap.IsWalkable(nextGrid) &&
+                Math.Abs(nextGrid.X - botGrid.X) + Math.Abs(nextGrid.Y - botGrid.Y) <= 1;
+
+            GridPosition start = hasWaypoint ? nextGrid : currentGrid;
+
+            Stack<GridPosition> newPath = Manager.FindPath(start, targetGrid);
 
             if (newPath.Count == 0)
             {
-                path.Clear();
+                ClearPath();
                 return;
             }
 
-            if (newPath.Peek().X == currentGrid.X && newPath.Peek().Y == currentGrid.Y)
-                newPath.Pop();
+            path = new BotPathIterator(newPath);
 
+            if (newPath.Peek() == start)
+                path.Next();
 
-            if (newPath.Count == 0)
-            {
-                path.Clear();
-                return;
-            }
+            if (!hasWaypoint)
+                nextGrid = new(-1, -1);
+        }
 
-            path = newPath;
+        void ClearPath()
+        {
+            path = new BotPathIterator(new Stack<GridPosition>());
+            nextGrid = new(-1, -1);
+        }
+
+        public List<GridPosition> GetRemainingPath()
+        {
+            List<GridPosition> positions = [];
+
+            if (nextGrid.X >= 0 && nextGrid.Y >= 0)
+                positions.Add(nextGrid);
+
+            BotPathIterator iterator = path.Fork();
+
+            while (iterator.HasNext())
+                positions.Add(iterator.Next());
+
+            return positions;
         }
 
         void Move()
         {
             if (nextGrid.X < 0 || nextGrid.Y < 0)
             {
-                if (path.Count > 0)
-                    nextGrid = path.Pop();
+                if (path.HasNext())
+                    nextGrid = path.Next();
 
                 Stop();
                 return;
@@ -135,9 +154,9 @@ namespace Bomber.Domain.Entities.Bots
             {
                 currentGrid = nextGrid;
 
-                if (path.Count > 0)
+                if (path.HasNext())
                 {
-                    nextGrid = path.Pop();
+                    nextGrid = path.Next();
                 }
                 else
                 {

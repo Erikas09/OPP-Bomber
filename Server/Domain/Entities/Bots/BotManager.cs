@@ -1,6 +1,8 @@
 using Bomber.Domain.Bombs;
 using Bomber.Domain.Builders;
 using Bomber.Domain.Common;
+using Bomber.Domain.Common.Interfaces;
+using Bomber.Domain.Enums;
 using Bomber.Domain.Maps;
 using Bomber.Domain.Players;
 using Bomber.Domain.PowerUps;
@@ -167,18 +169,19 @@ namespace Bomber.Domain.Entities.Bots
             Player closest = new(Guid.Empty, "", new(-1, -1), 0, 0, 0, 0);
             float cDistance = float.MaxValue;
 
-            foreach (var p in players)
-            {
-                if (p.Value == player || p.Value.State == Domain.Enums.PlayerState.Dead)
-                    continue;
+            IIterator<Player> iterator = new PlayerIterator(players, PlayerIteratorMode.Alive, player.Id);
 
-                float distance = (p.Value.Position.X - player.Position.X) * (p.Value.Position.X - player.Position.X) +
-                    (p.Value.Position.Y - player.Position.Y) * (p.Value.Position.Y - player.Position.Y);
+            while (iterator.HasNext())
+            {
+                Player p = iterator.Next();
+
+                float distance = (p.Position.X - player.Position.X) * (p.Position.X - player.Position.X) +
+                    (p.Position.Y - player.Position.Y) * (p.Position.Y - player.Position.Y);
 
                 if (distance < cDistance)
                 {
                     cDistance = distance;
-                    closest = p.Value;
+                    closest = p;
                 }
             }
 
