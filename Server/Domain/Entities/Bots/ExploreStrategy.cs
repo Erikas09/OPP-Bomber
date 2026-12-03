@@ -1,6 +1,6 @@
 ﻿using Bomber.Domain.Common;
 using Bomber.Domain.Enums;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 using Bomber.Domain.Players;
 using Bomber.Domain.PowerUps;
 using System;
@@ -91,7 +91,7 @@ namespace Bomber.Domain.Entities.Bots
             foreach((int dx, int dy) in directions)
             {
                 GridPosition newPos = new(position.X + dx, position.Y + dy);
-                if (Manager.GameMap.IsInsideMap(newPos) && Manager.GameMap.GetCell(newPos) is IDestructible)
+                if (Manager.GameMap.IsInsideMap(newPos) && Manager.GameMap.GetTileType(newPos) is IDestructible)
                     return true;
             }
 

@@ -4,7 +4,7 @@ using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Entities.Bots;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Maps;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 using Bomber.Domain.Players;
 
 namespace Bomber.Application.Services
@@ -184,7 +184,7 @@ namespace Bomber.Application.Services
 
             float walkingSpeedModifier = 1;
             GridPosition playerPos = Map.WorldToGridPosition(player.Position, Player.PlayerSize);
-            MapCell cell = _map.GetCell(playerPos);
+            TileType cell = _map.GetTileType(playerPos);
 
             if (cell is ClassicFloor floor)
             {

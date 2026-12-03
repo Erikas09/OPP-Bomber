@@ -1,7 +1,7 @@
 ﻿using Bomber.Domain.Common;
 using Bomber.Domain.Common.Interfaces;
 
-namespace Bomber.Domain.Maps.Cells;
+namespace Bomber.Domain.Maps;
 
 public sealed class MapTileIterator : IIterator<MapTile>
 {

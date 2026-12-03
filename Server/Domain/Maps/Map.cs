@@ -2,7 +2,7 @@
 using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Factories;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 using Bomber.Domain.PowerUps;
 
 namespace Bomber.Domain.Maps;
@@ -17,7 +17,7 @@ public sealed class Map
 
     private const int TileSize = 40;
     // Flyweight client: each MapTile (context) holds its own position/id
-    // and points to a shared MapCell flyweight.
+    // and points to a shared TileType flyweight.
     private readonly MapTile[,] _tiles;
     private MapTile[,]? _initialTiles;
     private readonly List<SpawnPoint> _spawnPoints = [];
@@ -62,13 +62,13 @@ public sealed class Map
         Array.Copy(_initialTiles, _tiles, _tiles.Length);
     }
 
-    public MapCell GetCell(
+    public TileType GetTileType(
         GridPosition position)
     {
         if (!IsInsideMap(position))
             throw new ArgumentOutOfRangeException(nameof(position));
 
-        return _tiles[position.X, position.Y].Cell;
+        return _tiles[position.X, position.Y].Type;
     }
 
     public MapTile GetTile(
@@ -80,21 +80,21 @@ public sealed class Map
         return _tiles[position.X, position.Y];
     }
 
-    public GridPosition FindPosition(MapCell cell)
+    public GridPosition FindPosition(TileType cell)
     {
         IIterator<MapTile> iterator = CreateMapTileIterator();
 
         while (iterator.HasNext())
         {
             MapTile tile = iterator.Next();
-            if (tile.Cell == cell)
+            if (tile.Type == cell)
                 return tile.Position;
         }
 
         return new(-1, -1);
     }
 
-    public void SetCell(GridPosition position, MapCell cell)
+    public void SetTileType(GridPosition position, TileType cell)
     {
         if (!IsInsideMap(position))
             throw new ArgumentOutOfRangeException(nameof(position));
@@ -102,9 +102,9 @@ public sealed class Map
         _tiles[position.X, position.Y] = new MapTile(position, cell);
     }
 
-    public void SetCell(int x, int y, MapCell cell)
+    public void SetTileType(int x, int y, TileType cell)
     {
-        SetCell(new GridPosition(x, y), cell);
+        SetTileType(new GridPosition(x, y), cell);
     }
 
     public IIterator<MapTile> CreateMapTileIterator()
@@ -230,7 +230,7 @@ public sealed class Map
             if (!IsWalkable(position))
                 continue;
 
-            if (_tiles[x, y].Cell is not Floor)
+            if (_tiles[x, y].Type is not Floor)
                 continue;
 
             return position;
@@ -242,7 +242,7 @@ public sealed class Map
         if (!IsInsideMap(position))
             return;
 
-        MapCell cell = GetCell(position);
+        TileType cell = GetTileType(position);
 
         if (cell is IDestructible destructible)
             destructible.Destroy(this);
@@ -284,29 +284,29 @@ public sealed class Map
 
         for (int x = 0; x < map.Width; x++)
             for (int y = 0; y < map.Height; y++)
-                map.SetCell(x, y, factory.CreateFloor());
+                map.SetTileType(x, y, factory.CreateFloor());
 
         for (int x = 0; x < map.Width; x++)
         {
-            map.SetCell(x, 0, factory.CreateIndestructibleWall());
-            map.SetCell(x, map.Height - 1, factory.CreateIndestructibleWall());
+            map.SetTileType(x, 0, factory.CreateIndestructibleWall());
+            map.SetTileType(x, map.Height - 1, factory.CreateIndestructibleWall());
         }
 
         for (int y = 0; y < map.Height; y++)
         {
-            map.SetCell(0, y, factory.CreateIndestructibleWall());
-            map.SetCell(map.Width - 1, y, factory.CreateIndestructibleWall());
+            map.SetTileType(0, y, factory.CreateIndestructibleWall());
+            map.SetTileType(map.Width - 1, y, factory.CreateIndestructibleWall());
         }
 
         for (int x = 2; x < map.Width - 1; x += 2)
             for (int y = 2; y < map.Height - 1; y += 2)
-                map.SetCell(x, y, factory.CreateIndestructibleWall());
+                map.SetTileType(x, y, factory.CreateIndestructibleWall());
 
-        map.SetCell(3, 1, factory.CreateDestructibleWall());
-        map.SetCell(4, 1, factory.CreateDestructibleWall());
-        map.SetCell(5, 3, factory.CreateDestructibleWall());
-        map.SetCell(7, 5, factory.CreateDestructibleWall());
-        map.SetCell(9, 7, factory.CreateDestructibleWall());
+        map.SetTileType(3, 1, factory.CreateDestructibleWall());
+        map.SetTileType(4, 1, factory.CreateDestructibleWall());
+        map.SetTileType(5, 3, factory.CreateDestructibleWall());
+        map.SetTileType(7, 5, factory.CreateDestructibleWall());
+        map.SetTileType(9, 7, factory.CreateDestructibleWall());
 
         CreateWallSource(map, factory);
 
@@ -347,14 +347,14 @@ public sealed class Map
     {
         DestructibleWallSource source = factory.CreateDestructibleWallSource();
 
-        map.SetCell(5, 9, source);
+        map.SetTileType(5, 9, source);
 
         (int, int)[] positions = [(5, 8), (5, 10), (5, 11)];
 
         foreach(var pos in positions)
         {
             DestructibleWall wall = factory.CreateDestructibleWall();
-            map.SetCell(pos.Item1, pos.Item2, wall);
+            map.SetTileType(pos.Item1, pos.Item2, wall);
             source.AddWall(wall);
         }
     }

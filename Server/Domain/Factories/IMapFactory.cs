@@ -1,4 +1,4 @@
-﻿using Bomber.Domain.Maps.Cells;
+﻿using Bomber.Domain.Maps.TileTypes;
 
 namespace Bomber.Domain.Factories
 {

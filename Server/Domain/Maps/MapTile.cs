@@ -1,29 +1,29 @@
 using Bomber.Domain.Common;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 
 namespace Bomber.Domain.Maps;
 
 /// <summary>
 /// Flyweight Context. Holds the extrinsic (unique) state of one map tile
-/// (its id and position) together with a reference to a shared <see cref="MapCell"/> flyweight.
+/// (its id and position) together with a reference to a shared <see cref="TileType"/> flyweight.
 /// </summary>
 public sealed class MapTile
 {
     public Guid Id { get; }
     public GridPosition Position { get; }
-    public MapCell Cell { get; }
+    public TileType Type { get; }
 
-    public MapTile(GridPosition position, MapCell cell)
+    public MapTile(GridPosition position, TileType type)
     {
         Id = Guid.NewGuid();
         Position = position;
-        Cell = cell;
+        Type = type;
     }
 
-    public bool IsWalkable => Cell.IsWalkable;
+    public bool IsWalkable => Type.IsWalkable;
 
     public string Describe()
     {
-        return Cell.Describe(Position);
+        return Type.Describe(Position);
     }
 }

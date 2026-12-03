@@ -5,7 +5,7 @@ using Bomber.Domain.Common;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Events;
 using Bomber.Domain.Maps;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 using Bomber.Domain.Players;
 
 namespace Bomber.Application.Mediators
@@ -42,7 +42,7 @@ namespace Bomber.Application.Mediators
             // handle wall destruction
             foreach (GridPosition cell in affectedCells)
             {
-                MapCell mapCell = _map.GetCell(cell);
+                TileType mapCell = _map.GetTileType(cell);
 
                 if (mapCell is not IDestructible)
                     continue;

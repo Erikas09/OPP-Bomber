@@ -3,7 +3,7 @@ using Bomber.Application.Publishers;
 using Bomber.Application.Services.PowerUps;
 using Bomber.Domain.Entities.Bots;
 using Bomber.Domain.Maps;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 using Bomber.Domain.MapValidation;
 using Bomber.Domain.Players;
 using Bomber.Domain.PowerUps;
@@ -26,7 +26,7 @@ public sealed class GameFacadeFactory
         _map = Map.CreateTestMap(Map.MapType.Classic);
 
         Console.WriteLine(
-            $"[Flyweight] {_map.Width * _map.Height} map tiles share {MapCellFlyweightFactory.CachedCount} cell objects");
+            $"[Flyweight] {_map.Width * _map.Height} map tiles share {TileTypeFactory.CachedCount} tile type objects");
 
         _powerUps = new PowerUpManager(_map, _eventPublisher);
         _players = new PlayerSystem(_map, _powerUps);

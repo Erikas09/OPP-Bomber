@@ -1,4 +1,4 @@
-﻿namespace Bomber.Domain.Maps.Cells;
+﻿namespace Bomber.Domain.Maps.TileTypes;
 
 public abstract class IndestructibleWall : Wall
 {

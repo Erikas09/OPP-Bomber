@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Benchmarks/">
+    <Project Path="Benchmarks/Bomber.Benchmarks/Bomber.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/Client/">
     <Project Path="Client/Client/Bomber.Client.csproj" />
   </Folder>

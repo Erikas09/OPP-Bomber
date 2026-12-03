@@ -1,4 +1,4 @@
-﻿using Bomber.Domain.Maps.Cells;
+﻿using Bomber.Domain.Maps.TileTypes;
 
 namespace Bomber.Domain.Factories;
 
@@ -6,21 +6,21 @@ public class IceMapFactory : IMapFactory
 {
     public DestructibleWall CreateDestructibleWall()
     {
-        return MapCellFlyweightFactory.Get<IceDestructibleWall>();
+        return TileTypeFactory.Get<IceDestructibleWall>();
     }
 
     public Floor CreateFloor()
     {
-        return MapCellFlyweightFactory.Get<IceFloor>();
+        return TileTypeFactory.Get<IceFloor>();
     }
 
     public IndestructibleWall CreateIndestructibleWall()
     {
-        return MapCellFlyweightFactory.Get<IceIndestructibleWall>();
+        return TileTypeFactory.Get<IceIndestructibleWall>();
     }
 
     public DestructibleWallSource CreateDestructibleWallSource()
     {
-        return MapCellFlyweightFactory.Get<IceDestructibleWallSource>();
+        return TileTypeFactory.Get<IceDestructibleWallSource>();
     }
 }

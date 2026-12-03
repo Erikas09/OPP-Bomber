@@ -1,6 +1,6 @@
-﻿namespace Bomber.Domain.Maps.Cells;
+﻿namespace Bomber.Domain.Maps.TileTypes;
 
-public abstract class Wall : MapCell
+public abstract class Wall : TileType
 {
     public override bool IsWalkable => false;
 

@@ -3,7 +3,7 @@ using Bomber.Domain.Enums;
 using Bomber.Domain.Factories;
 using Bomber.Domain.PowerUps;
 
-namespace Bomber.Domain.Maps.Cells;
+namespace Bomber.Domain.Maps.TileTypes;
 
 public abstract class DestructibleWallSource : Wall, IDestructible
 {
@@ -33,8 +33,8 @@ public abstract class DestructibleWallSource : Wall, IDestructible
     void DestroySelf(Map map, GridPosition position)
     {
         if (this is ClassicDestructibleWallSource)
-            map.SetCell(position, MapCellFlyweightFactory.Get<ClassicFloor>());
+            map.SetTileType(position, TileTypeFactory.Get<ClassicFloor>());
         else
-            map.SetCell(position, MapCellFlyweightFactory.Get<IceFloor>());
+            map.SetTileType(position, TileTypeFactory.Get<IceFloor>());
     }
 }

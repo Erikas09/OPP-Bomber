@@ -5,7 +5,7 @@ using Bomber.Domain.Bombs;
 using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Maps;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 using Bomber.Domain.Players;
 using Bomber.Domain.PowerUps;
 using Bomber.Host.Hubs;
@@ -143,7 +143,7 @@ public sealed class GameStateBroadcaster
             MapTile tile = iterator.Next();
 
             MapCellType type =
-                GetMapCellType(tile.Cell);
+                GetMapCellType(tile.Type);
 
             responses.Add(
                 new MapCellResponse(
@@ -185,7 +185,7 @@ public sealed class GameStateBroadcaster
         return responses;
     }
 
-    private static MapCellType GetMapCellType(MapCell cell)
+    private static MapCellType GetMapCellType(TileType cell)
     {
         if (cell is ClassicDestructibleWall)
             return MapCellType.DestructibleWall;

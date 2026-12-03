@@ -6,7 +6,7 @@ using Bomber.Domain.Common;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Events;
 using Bomber.Domain.Maps;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 using Bomber.Domain.Players;
 
 namespace Bomber.Application.Services
@@ -238,7 +238,7 @@ namespace Bomber.Application.Services
                     if (!_map.IsInsideMap(current))
                         break;
 
-                    MapCell cell = _map.GetCell(current);
+                    TileType cell = _map.GetTileType(current);
 
                     // Indestructible walls always stop the explosion
                     if (cell is IndestructibleWall)

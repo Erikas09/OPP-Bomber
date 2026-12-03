@@ -2,7 +2,7 @@ using Bomber.Domain.Bombs;
 using Bomber.Domain.Common;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Maps;
-using Bomber.Domain.Maps.Cells;
+using Bomber.Domain.Maps.TileTypes;
 using Bomber.Domain.Players;
 using Bomber.Domain.PowerUps;
 using System;
@@ -101,7 +101,7 @@ namespace Bomber.Domain.Entities.Bots
                     if (!Manager.GameMap.IsInsideMap(current))
                         break;
 
-                    MapCell cell = Manager.GameMap.GetCell(current);
+                    TileType cell = Manager.GameMap.GetTileType(current);
 
                     if (cell is IndestructibleWall)
                         break;

@@ -1,14 +1,14 @@
 ﻿using Bomber.Domain.Common;
 
-namespace Bomber.Domain.Maps.Cells;
+namespace Bomber.Domain.Maps.TileTypes;
 
 /// <summary>
-/// Flyweight. Holds only the intrinsic (shared) state of a map cell type:
+/// Flyweight. Holds only the intrinsic (shared) state of a tile type (e.g. "classic floor"):
 /// name, theme, walkability. Instances are shared between many tiles via
-/// <see cref="MapCellFlyweightFactory"/>, so they are immutable and contain no
+/// <see cref="TileTypeFactory"/>, so they are immutable and contain no
 /// tile-specific data (position, id). That extrinsic state lives in MapTile.
 /// </summary>
-public abstract class MapCell
+public abstract class TileType
 {
     // Intrinsic state (repeatingState) – set once in the concrete constructor.
     public string Name { get; protected init; } = string.Empty;
