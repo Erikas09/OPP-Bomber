@@ -8,5 +8,8 @@
             Theme = Map.MapType.Classic;
             walkingSpeedModifier = 1f;
         }
+
+        public override TResult Accept<TResult>(ITileTypeVisitor<TResult> visitor)
+            => visitor.VisitClassicFloor(this);
     }
 }

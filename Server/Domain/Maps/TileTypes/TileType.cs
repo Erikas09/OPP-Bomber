@@ -23,4 +23,10 @@ public abstract class TileType
     {
         return $"{Name} ({Theme}) at ({position.X}, {position.Y})";
     }
+
+    /// <summary>
+    /// Visitor: each concrete tile type calls the matching Visit method
+    /// (double dispatch), so visitors never need "is" type checks.
+    /// </summary>
+    public abstract TResult Accept<TResult>(ITileTypeVisitor<TResult> visitor);
 }

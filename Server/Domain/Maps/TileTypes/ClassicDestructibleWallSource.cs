@@ -7,5 +7,8 @@
             Name = "Classic destructible wall source";
             Theme = Map.MapType.Classic;
         }
+
+        public override TResult Accept<TResult>(ITileTypeVisitor<TResult> visitor)
+            => visitor.VisitClassicDestructibleWallSource(this);
     }
 }

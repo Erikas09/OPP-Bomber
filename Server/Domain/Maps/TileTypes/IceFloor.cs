@@ -8,5 +8,8 @@
             Theme = Map.MapType.Ice;
             walkingSpeedModifier = 1.5f;
         }
+
+        public override TResult Accept<TResult>(ITileTypeVisitor<TResult> visitor)
+            => visitor.VisitIceFloor(this);
     }
 }

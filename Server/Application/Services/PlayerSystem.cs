@@ -4,13 +4,15 @@ using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Entities.Bots;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Maps;
-using Bomber.Domain.Maps.TileTypes;
+using Bomber.Domain.Maps.TileTypes.Visitors;
 using Bomber.Domain.Players;
 
 namespace Bomber.Application.Services
 {
     public sealed class PlayerSystem
     {
+        private static readonly SurfaceMovementVisitor SurfaceVisitor = new();
+
         private readonly Lock _lock = new();
 
         private readonly Dictionary<Guid, Player> _players = [];
@@ -182,21 +184,19 @@ namespace Bomber.Application.Services
                 movementY /= length;
             }
 
-            float walkingSpeedModifier = 1;
             GridPosition playerPos = Map.WorldToGridPosition(player.Position, Player.PlayerSize);
-            TileType cell = _map.GetTileType(playerPos);
+            SurfaceMovement surface = _map.GetTileType(playerPos).Accept(SurfaceVisitor);
+            float walkingSpeedModifier = surface.SpeedModifier;
 
-            if (cell is ClassicFloor floor)
+            if (surface.Mode == MovementMode.Normal)
             {
-                walkingSpeedModifier = floor.walkingSpeedModifier;
                 float distance = player.Speed * deltaTime * walkingSpeedModifier;
 
                 movementX *= distance;
                 movementY *= distance;
             }
-            else if (cell is IceFloor ifloor)
+            else if (surface.Mode == MovementMode.Sliding)
             {
-                walkingSpeedModifier = ifloor.walkingSpeedModifier;
                 float targetVelocityX = movementX * player.Speed * walkingSpeedModifier;
                 float targetVelocityY = movementY * player.Speed * walkingSpeedModifier;
 

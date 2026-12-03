@@ -1,6 +1,7 @@
 using Bomber.Application.Models;
 using Bomber.Application.Services;
 using Bomber.Application.Services.PowerUps;
+using Bomber.Application.Visitors;
 using Bomber.Domain.Bombs;
 using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Enums;
@@ -17,6 +18,7 @@ public sealed class GameStateBroadcaster
 {
     private static GameStateBroadcaster? _instance;
     private static readonly object _lock = new();
+    private static readonly TileTypeExportVisitor ExportVisitor = new();
 
     private readonly GameFacade _game;
     private readonly IHubContext<GameHub> _hub;
@@ -143,7 +145,7 @@ public sealed class GameStateBroadcaster
             MapTile tile = iterator.Next();
 
             MapCellType type =
-                GetMapCellType(tile.Type);
+                tile.Type.Accept(ExportVisitor);
 
             responses.Add(
                 new MapCellResponse(
@@ -183,32 +185,6 @@ public sealed class GameStateBroadcaster
             responses.Add(response);
         }
         return responses;
-    }
-
-    private static MapCellType GetMapCellType(TileType cell)
-    {
-        if (cell is ClassicDestructibleWall)
-            return MapCellType.DestructibleWall;
-
-        if (cell is ClassicIndestructibleWall)
-            return MapCellType.IndestructibleWall;
-
-        if (cell is ClassicFloor)
-            return MapCellType.Floor;
-
-        if (cell is IceDestructibleWall)
-            return MapCellType.IceDestructibleWall;
-
-        if (cell is IceIndestructibleWall)
-            return MapCellType.IceIndestructibleWall;
-
-        if (cell is DestructibleWallSource)
-            return MapCellType.DestructibleWallSource;
-
-        if (cell is IceDestructibleWallSource)
-            return MapCellType.IceDestructibleWallSource;
-
-        return MapCellType.IceFloor;
     }
 
     private List<ExplosionResponse> CreateExplosionResponses()

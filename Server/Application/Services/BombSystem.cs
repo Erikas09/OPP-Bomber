@@ -7,6 +7,7 @@ using Bomber.Domain.Enums;
 using Bomber.Domain.Events;
 using Bomber.Domain.Maps;
 using Bomber.Domain.Maps.TileTypes;
+using Bomber.Domain.Maps.TileTypes.Visitors;
 using Bomber.Domain.Players;
 
 namespace Bomber.Application.Services
@@ -16,6 +17,8 @@ namespace Bomber.Application.Services
         const float ExplosionDurationSeconds = 0.5f;
 
         // ── Uses IBomb interface to support both plain bombs and decorated bombs ──
+        private static readonly ExplosionVisitor ExplosionVisitor = new();
+
         private readonly Dictionary<Guid, IBomb> _bombs = [];
         private readonly Dictionary<Guid, Explosion> _explosions = [];
         private readonly List<PlaceBombCommand> _commands = [];
@@ -238,17 +241,18 @@ namespace Bomber.Application.Services
                     if (!_map.IsInsideMap(current))
                         break;
 
-                    TileType cell = _map.GetTileType(current);
+                    ExplosionInteraction interaction =
+                        _map.GetTileType(current).Accept(ExplosionVisitor);
 
                     // Indestructible walls always stop the explosion
-                    if (cell is IndestructibleWall)
+                    if (interaction == ExplosionInteraction.Block)
                         break;
 
                     cells.Add(current);
 
                     // Piercing bombs go through destructible walls;
                     // normal bombs stop after hitting one
-                    if (cell is IDestructible && !piercing)
+                    if (interaction == ExplosionInteraction.Destroy && !piercing)
                         break;
                 }
             }

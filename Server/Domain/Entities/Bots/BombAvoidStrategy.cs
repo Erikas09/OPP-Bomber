@@ -2,7 +2,7 @@ using Bomber.Domain.Bombs;
 using Bomber.Domain.Common;
 using Bomber.Domain.Enums;
 using Bomber.Domain.Maps;
-using Bomber.Domain.Maps.TileTypes;
+using Bomber.Domain.Maps.TileTypes.Visitors;
 using Bomber.Domain.Players;
 using Bomber.Domain.PowerUps;
 using System;
@@ -16,6 +16,7 @@ namespace Bomber.Domain.Entities.Bots
     {
         private const float TILE_SIZE = 40f;
         private const float BOT_SIZE = 30f;
+        private static readonly ExplosionVisitor ExplosionVisitor = new();
 
         GridPosition target;
 
@@ -101,14 +102,15 @@ namespace Bomber.Domain.Entities.Bots
                     if (!Manager.GameMap.IsInsideMap(current))
                         break;
 
-                    TileType cell = Manager.GameMap.GetTileType(current);
+                    ExplosionInteraction interaction =
+                        Manager.GameMap.GetTileType(current).Accept(ExplosionVisitor);
 
-                    if (cell is IndestructibleWall)
+                    if (interaction == ExplosionInteraction.Block)
                         break;
 
                     cells.Add(current);
 
-                    if (cell is IDestructible)
+                    if (interaction == ExplosionInteraction.Destroy)
                         break;
                 }
             }
