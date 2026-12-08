@@ -1,4 +1,5 @@
 ﻿using Bomber.Application.Services.PowerUps;
+using Bomber.Domain.Bombs;
 using Bomber.Domain.Common;
 using Bomber.Domain.Common.Interfaces;
 using Bomber.Domain.Entities.Bots;
@@ -18,6 +19,7 @@ namespace Bomber.Application.Services
         private readonly Dictionary<Guid, Player> _players = [];
         readonly Map _map;
         PowerUpManager _powerUpManager;
+        private readonly PlayerCheckpointCaretaker _checkpoints = new();
 
         public Dictionary<Guid, Player> AllPlayers => _players;
         public int PlayerCount => _players.Count;
@@ -67,6 +69,8 @@ namespace Bomber.Application.Services
 
                 _players.Add(playerId, player);
                 player.OnDeath += CheckForWinner;
+                player.OnLifeLost += _checkpoints.Restore;
+                _checkpoints.Save(player);
             }
         }
 
@@ -74,6 +78,8 @@ namespace Bomber.Application.Services
         {
             _players.Add(player.Id, player);
             player.OnDeath += CheckForWinner;
+            player.OnLifeLost += _checkpoints.Restore;
+            _checkpoints.Save(player);
         }
 
         public void RemovePlayer(Guid playerId, bool checkForWinner = true)
@@ -84,6 +90,8 @@ namespace Bomber.Application.Services
                     return;
 
                 player.OnDeath -= CheckForWinner;
+                player.OnLifeLost -= _checkpoints.Restore;
+                _checkpoints.Forget(playerId);
 
                 if (checkForWinner)
                     CheckForWinner();
@@ -98,6 +106,17 @@ namespace Bomber.Application.Services
 
                 foreach (Player player in _players.Values)
                     player.IsWinner = false;
+            }
+        }
+
+        public void ResetCheckpoints()
+        {
+            lock (_lock)
+            {
+                _checkpoints.Clear();
+
+                foreach (Player player in _players.Values)
+                    _checkpoints.Save(player);
             }
         }
 
@@ -155,6 +174,14 @@ namespace Bomber.Application.Services
                 if (!matchOver)
                     UpdatePlayer(player, player.Input, deltaTime);
             }
+        }
+
+        public void UpdateCheckpoints(float deltaTime, IReadOnlyCollection<IBomb> bombs)
+        {
+            if (matchOver)
+                return;
+
+            _checkpoints.Update(deltaTime, GetAlivePlayers(), bombs);
         }
 
         private void UpdatePlayer(Player player, PlayerInput input, float deltaTime)

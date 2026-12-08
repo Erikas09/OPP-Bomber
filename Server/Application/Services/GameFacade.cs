@@ -203,6 +203,7 @@ public sealed class GameFacade
             }
 
             _players.ResetWinnerState();
+            _players.ResetCheckpoints();
             BotManager.Instance.ResetStrategies();
         }
     }
@@ -280,6 +281,7 @@ public sealed class GameFacade
                 return;
 
             _players.Update(deltaTime);
+            _players.UpdateCheckpoints(deltaTime, _bombs.GetBombs());
             BotManager.Instance.Update(deltaTime);
             _bombs.Update(deltaTime);
         }

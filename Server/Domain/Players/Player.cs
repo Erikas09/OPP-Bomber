@@ -39,6 +39,9 @@ public class Player
 
     public event Action OnDeath;
 
+    /// <summary>Iškviečiamas, kai žaidėjas praranda gyvybę, bet dar lieka gyvas.</summary>
+    public event Action<Player> OnLifeLost;
+
     public Player(
         Guid id,
         string name,
@@ -67,6 +70,7 @@ public class Player
         Input = PlayerInput.None;
 
         OnDeath = () => { };
+        OnLifeLost = _ => { };
     }
 
     public void Reset(Position position)
@@ -121,6 +125,72 @@ public class Player
             Lives = 0;
             State = PlayerState.Dead;
             OnDeath?.Invoke();
+            return;
+        }
+
+        OnLifeLost?.Invoke(this);
+    }
+
+    // ===== Memento (Originator) =====
+
+    /// <summary>Sukuria checkpoint'ą – momentinę žaidėjo būsenos kopiją.</summary>
+    public IPlayerMemento SaveCheckpoint()
+    {
+        return new PlayerMemento(Id, Position, MoveDirection, BombLimit, ExplosionRadius, Speed);
+    }
+
+    /// <summary>
+    /// Atkuria būseną iš checkpoint'o. Gyvybės (Lives) ir State neatkuriami –
+    /// prarasta gyvybė lieka prarasta, grąžinama tik vieta ir statistika.
+    /// </summary>
+    public void RestoreCheckpoint(IPlayerMemento memento)
+    {
+        if (memento is not PlayerMemento snapshot || snapshot.PlayerId != Id)
+            throw new ArgumentException("Checkpoint does not belong to this player.", nameof(memento));
+
+        if (State == PlayerState.Dead)
+            return;
+
+        Position = snapshot.Position;
+        MoveDirection = snapshot.MoveDirection;
+        BombLimit = snapshot.BombLimit;
+        ExplosionRadius = snapshot.ExplosionRadius;
+        Speed = snapshot.Speed;
+
+        VelocityX = 0f;
+        VelocityY = 0f;
+    }
+
+    /// <summary>
+    /// Memento – privati įdėtinė klasė. Jos laukus mato tik Player (Originator);
+    /// visi kiti (Caretaker) ją mato tik per IPlayerMemento.
+    /// </summary>
+    private sealed class PlayerMemento : IPlayerMemento
+    {
+        public Guid PlayerId { get; }
+        public DateTime CreatedAt { get; }
+
+        public Position Position { get; }
+        public Direction MoveDirection { get; }
+        public int BombLimit { get; }
+        public int ExplosionRadius { get; }
+        public float Speed { get; }
+
+        public PlayerMemento(
+            Guid playerId,
+            Position position,
+            Direction moveDirection,
+            int bombLimit,
+            int explosionRadius,
+            float speed)
+        {
+            PlayerId = playerId;
+            CreatedAt = DateTime.UtcNow;
+            Position = position;
+            MoveDirection = moveDirection;
+            BombLimit = bombLimit;
+            ExplosionRadius = explosionRadius;
+            Speed = speed;
         }
     }
 
