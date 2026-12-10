@@ -51,7 +51,7 @@ namespace Bomber.Domain.Entities.Bots
 
         protected override bool FindTarget(out GridPosition position)
         {
-            if (target.X == -1 || target.Y == -1)
+            if (target.X == -1 || target.Y == -1 || !IsNearbyWall(target))
                 target = FindTarget();
 
             position = new(target.X, target.Y);
@@ -66,17 +66,16 @@ namespace Bomber.Domain.Entities.Bots
         GridPosition GetClosestPosition(List<GridPosition> positions)
         {
             GridPosition closest = new(-1, -1);
-            float cDistance = float.MaxValue;
+            int shortestPath = int.MaxValue;
 
             GridPosition botPos = GetGridPosition(CurrentBot.Position);
 
             foreach (var p in positions)
             {
-                float distance = (p.X - botPos.X) * (p.X - botPos.X) + (p.Y - botPos.Y) * (p.Y - botPos.Y);
-
-                if (distance < cDistance)
+                Stack<GridPosition> path = Manager.FindPath(botPos, p);
+                if (path.Count > 0 && path.Count < shortestPath)
                 {
-                    cDistance = distance;
+                    shortestPath = path.Count;
                     closest = p;
                 }
             }

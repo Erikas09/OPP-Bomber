@@ -131,6 +131,14 @@ namespace Bomber.Domain.Entities.Bots
         {
             List<(BotStrategy, float)> strategies = new(GetAllStrategies(bot).Select(s => (s, s.GetWeight())));
 
+            // Escaping an imminent blast takes precedence over random exploration.
+            var avoidance = strategies.First(s => s.Item1 is BombAvoidStrategy);
+            if (avoidance.Item2 > 0f)
+            {
+                bot.SetStrategy(avoidance.Item1);
+                return;
+            }
+
             float totalWeight = strategies.Select(s => s.Item2).Sum();
 
             if (totalWeight == 0)

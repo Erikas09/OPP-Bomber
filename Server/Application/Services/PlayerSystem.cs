@@ -78,7 +78,8 @@ namespace Bomber.Application.Services
         {
             _players.Add(player.Id, player);
             player.OnDeath += CheckForWinner;
-            player.OnLifeLost += _checkpoints.Restore;
+            if (player is not Bot)
+                player.OnLifeLost += _checkpoints.Restore;
             _checkpoints.Save(player);
         }
 
@@ -235,6 +236,28 @@ namespace Bomber.Application.Services
                 movementY = player.VelocityY * deltaTime;
             }
 
+            if (player is Bot bot)
+            {
+                Position? target = bot.GetMovementTarget();
+
+                if (target is Position position)
+                {
+                    movementX = LimitBotMovement(movementX, position.X - player.Position.X, input.Left || input.Right);
+                    movementY = LimitBotMovement(movementY, position.Y - player.Position.Y, input.Up || input.Down);
+                }
+                else
+                {
+                    movementX = 0f;
+                    movementY = 0f;
+                }
+
+                if (movementX == 0f)
+                    player.VelocityX = 0f;
+
+                if (movementY == 0f)
+                    player.VelocityY = 0f;
+            }
+
             Position horizontalPosition = new(
                 player.Position.X + movementX,
                 player.Position.Y);
@@ -258,6 +281,14 @@ namespace Bomber.Application.Services
                 player.VelocityY = 0f;
 
             _powerUpManager.CollectPowerUps(player, playerPos);
+        }
+
+        static float LimitBotMovement(float movement, float remaining, bool hasInput)
+        {
+            if (!hasInput || movement * remaining <= 0f)
+                return 0f;
+
+            return Math.Clamp(movement, Math.Min(0f, remaining), Math.Max(0f, remaining));
         }
 
         static float MoveToward(float current, float target, float maxDelta)

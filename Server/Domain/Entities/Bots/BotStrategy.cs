@@ -1,4 +1,5 @@
 ﻿using Bomber.Domain.Common;
+using Bomber.Domain.Maps;
 
 namespace Bomber.Domain.Entities.Bots
 {
@@ -9,7 +10,7 @@ namespace Bomber.Domain.Entities.Bots
 
         private const float TILE_SIZE = 40f;
         private const float BOT_SIZE = 30f;
-        private const float TILE_REACH_DISTANCE = 1f;
+        private const float TILE_REACH_DISTANCE = 0.001f;
 
         private const float PATH_UPDATE_TIME = 1f;
 
@@ -20,8 +21,6 @@ namespace Bomber.Domain.Entities.Bots
         GridPosition currentGrid;
         GridPosition targetGrid;
         GridPosition nextGrid;
-
-        bool initialized;
 
         public BotStrategy()
         {
@@ -36,21 +35,53 @@ namespace Bomber.Domain.Entities.Bots
             CurrentBot = bot;
         }
 
+        // Finish moving to the next tile center when changing strategies. Otherwise
+        // every new strategy pulls a bot back toward the center of its current tile.
+        public void ContinueMovementTowards(Position? previousTarget)
+        {
+            if (previousTarget is not Position target)
+                return;
+
+            GridPosition grid = GetGridPosition(CurrentBot.Position);
+            Position center = Map.GridToWorldPosition(grid, BOT_SIZE);
+            float dx = target.X - CurrentBot.Position.X;
+            float dy = target.Y - CurrentBot.Position.Y;
+
+            if (Math.Abs(dx) > TILE_REACH_DISTANCE)
+            {
+                if ((dx > 0 && CurrentBot.Position.X >= center.X - TILE_REACH_DISTANCE) ||
+                    (dx < 0 && CurrentBot.Position.X <= center.X + TILE_REACH_DISTANCE))
+                    grid = new(grid.X + Math.Sign(dx), grid.Y);
+            }
+            else if (Math.Abs(dy) > TILE_REACH_DISTANCE)
+            {
+                if ((dy > 0 && CurrentBot.Position.Y >= center.Y - TILE_REACH_DISTANCE) ||
+                    (dy < 0 && CurrentBot.Position.Y <= center.Y + TILE_REACH_DISTANCE))
+                    grid = new(grid.X, grid.Y + Math.Sign(dy));
+            }
+            else
+                return;
+
+            if (Manager.GameMap.IsWalkable(grid))
+                nextGrid = grid;
+        }
+
         public virtual void Update(float deltaTime)
         {
-            if (!initialized)
-            {
-                currentGrid = GetGridPosition(CurrentBot.Position);
-                initialized = true;
-            }
-
-            pathUpdateTimer -= deltaTime;
-
-            GridPosition target;
-
-            if (!FindTarget(out target))
+            if (CurrentBot.IsWinner)
             {
                 ClearPath();
+                Stop();
+                return;
+            }
+
+            currentGrid = GetGridPosition(CurrentBot.Position);
+            pathUpdateTimer -= deltaTime;
+
+            if (!FindTarget(out GridPosition target))
+            {
+                ClearPath();
+                targetGrid = new(-1, -1);
                 Stop();
                 return;
             }
@@ -58,10 +89,16 @@ namespace Bomber.Domain.Entities.Bots
             GridPosition newTargetGrid = target;
 
             bool targetMoved = newTargetGrid.X != targetGrid.X || newTargetGrid.Y != targetGrid.Y;
+            bool hasWaypoint = nextGrid.X >= 0 && nextGrid.Y >= 0;
+            bool pathBlocked = hasWaypoint && !IsSegmentWalkable(currentGrid, nextGrid);
 
-            bool needsPath = (!path.HasNext() && (nextGrid.X < 0 || nextGrid.Y < 0)) || targetMoved || pathUpdateTimer <= 0f;
+            bool needsPath = targetMoved || pathUpdateTimer <= 0f || pathBlocked;
 
-            if (needsPath)
+            bool waypointReached = hasWaypoint && IsAtGridCenter(nextGrid);
+            bool canReplan = !hasWaypoint || pathBlocked || waypointReached ||
+                (targetMoved && IsAtGridCenter(currentGrid));
+
+            if (needsPath && canReplan)
             {
                 UpdatePath(newTargetGrid);
                 pathUpdateTimer = PATH_UPDATE_TIME;
@@ -83,17 +120,16 @@ namespace Bomber.Domain.Entities.Bots
 
         void UpdatePath(GridPosition newTargetGrid)
         {
-            GridPosition botGrid = GetGridPosition(CurrentBot.Position);
-            currentGrid = botGrid;
-
+            currentGrid = GetGridPosition(CurrentBot.Position);
             targetGrid = newTargetGrid;
 
-            bool hasWaypoint = Manager.GameMap.IsWalkable(nextGrid) &&
-                Math.Abs(nextGrid.X - botGrid.X) + Math.Abs(nextGrid.Y - botGrid.Y) <= 1;
+            if (!Manager.GameMap.IsWalkable(currentGrid) || !Manager.GameMap.IsWalkable(targetGrid))
+            {
+                ClearPath();
+                return;
+            }
 
-            GridPosition start = hasWaypoint ? nextGrid : currentGrid;
-
-            Stack<GridPosition> newPath = Manager.FindPath(start, targetGrid);
+            Stack<GridPosition> newPath = Manager.FindPath(currentGrid, targetGrid);
 
             if (newPath.Count == 0)
             {
@@ -103,11 +139,45 @@ namespace Bomber.Domain.Entities.Bots
 
             path = new BotPathIterator(newPath);
 
-            if (newPath.Peek() == start)
-                path.Next();
+            nextGrid = currentGrid;
+        }
 
-            if (!hasWaypoint)
-                nextGrid = new(-1, -1);
+        bool IsSegmentWalkable(GridPosition start, GridPosition end)
+        {
+            if (start.X != end.X && start.Y != end.Y)
+                return false;
+
+            int dx = Math.Sign(end.X - start.X);
+            int dy = Math.Sign(end.Y - start.Y);
+
+            GridPosition position = start;
+
+            while (true)
+            {
+                if (!Manager.GameMap.IsWalkable(position))
+                    return false;
+
+                if (position == end)
+                    return true;
+
+                position = new(position.X + dx, position.Y + dy);
+            }
+        }
+
+        bool IsAtGridCenter(GridPosition position)
+        {
+            Position world = Map.GridToWorldPosition(position, BOT_SIZE);
+
+            return Math.Abs(world.X - CurrentBot.Position.X) <= TILE_REACH_DISTANCE &&
+                Math.Abs(world.Y - CurrentBot.Position.Y) <= TILE_REACH_DISTANCE;
+        }
+
+        public Position? GetMovementTarget()
+        {
+            if (nextGrid.X < 0 || nextGrid.Y < 0)
+                return null;
+
+            return Map.GridToWorldPosition(nextGrid, BOT_SIZE);
         }
 
         void ClearPath()
@@ -133,40 +203,22 @@ namespace Bomber.Domain.Entities.Bots
 
         void Move()
         {
-            if (nextGrid.X < 0 || nextGrid.Y < 0)
+            while (nextGrid.X < 0 || nextGrid.Y < 0 || IsAtGridCenter(nextGrid))
             {
-                if (path.HasNext())
-                    nextGrid = path.Next();
-
-                Stop();
-                return;
-            }
-
-            float botCenterX = CurrentBot.Position.X + BOT_SIZE * 0.5f;
-            float botCenterY = CurrentBot.Position.Y + BOT_SIZE * 0.5f;
-
-            Position nextWorld = GetWorldPosition(nextGrid);
-
-            float dirX = nextWorld.X - botCenterX;
-            float dirY = nextWorld.Y - botCenterY;
-
-            if (Math.Abs(dirX) <= TILE_REACH_DISTANCE && Math.Abs(dirY) <= TILE_REACH_DISTANCE)
-            {
-                currentGrid = nextGrid;
-
-                if (path.HasNext())
-                {
-                    nextGrid = path.Next();
-                }
-                else
+                if (!path.HasNext())
                 {
                     nextGrid = new(-1, -1);
+                    Stop();
+                    return;
                 }
 
-                Stop();
-                return;
+                nextGrid = path.Next();
             }
 
+            Position nextWorld = Map.GridToWorldPosition(nextGrid, BOT_SIZE);
+
+            float dirX = nextWorld.X - CurrentBot.Position.X;
+            float dirY = nextWorld.Y - CurrentBot.Position.Y;
 
             if (dirY < -TILE_REACH_DISTANCE)
                 CurrentBot.SetInput(new(true, false, false, false));
@@ -180,6 +232,8 @@ namespace Bomber.Domain.Entities.Bots
 
         void Stop()
         {
+            CurrentBot.VelocityX = 0f;
+            CurrentBot.VelocityY = 0f;
             CurrentBot.SetInput(new(false, false, false, false));
         }
 
@@ -192,14 +246,6 @@ namespace Bomber.Domain.Entities.Bots
             int gridY = (int)(centerY / TILE_SIZE);
 
             return new GridPosition(gridX, gridY);
-        }
-
-        Position GetWorldPosition(GridPosition position)
-        {
-            return new(
-                (position.X + 0.5f) * TILE_SIZE,
-                (position.Y + 0.5f) * TILE_SIZE
-            );
         }
     }
 }

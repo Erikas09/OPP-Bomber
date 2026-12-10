@@ -31,16 +31,26 @@ namespace Bomber.Domain.Entities.Bots
             SetBot(bot);
         }
 
+        public override void Update(float deltaTime)
+        {
+            base.Update(deltaTime);
+
+            // Once out of danger, pick another action instead of waiting for the
+            // periodic strategy update at an already reached safe tile.
+            if (GetWeight() == 0f)
+                Manager.UpdateBotStrategy(CurrentBot);
+        }
+
         protected override bool FindTarget(out GridPosition position)
         {
             if (target.X == -1 || target.Y == -1)
-                target = GetRandomCell();
+                target = GetSafeCell();
 
             position = new(target.X, target.Y);
             return target.X != -1 && target.Y != -1;
         }
 
-        GridPosition GetRandomCell()
+        GridPosition GetSafeCell()
         {
             List<GridPosition> possibleCells = Manager.GameMap.GetAllWalkablePositions();
             var bombs = Manager.GetBombList();
@@ -51,11 +61,21 @@ namespace Bomber.Domain.Entities.Bots
                 possibleCells.RemoveAll(p => positions.Where(pp => p.X == pp.X && p.Y == pp.Y).Any());
             }
 
-            if (possibleCells.Count == 0)
-                return new(-1, -1);
+            GridPosition start = GetGridPosition(CurrentBot.Position);
+            GridPosition closest = new(-1, -1);
+            int shortestPath = int.MaxValue;
 
-            Random rng = new();
-            return possibleCells[rng.Next(0, possibleCells.Count)];
+            foreach (GridPosition cell in possibleCells)
+            {
+                Stack<GridPosition> path = Manager.FindPath(start, cell);
+                if (path.Count > 0 && path.Count < shortestPath)
+                {
+                    closest = cell;
+                    shortestPath = path.Count;
+                }
+            }
+
+            return closest;
         }
 
         public override float GetWeight()

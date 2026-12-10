@@ -4,7 +4,6 @@ using Bomber.Client.Interfaces;
 using Bomber.Client.Models;
 using Bomber.Client.Network;
 using Bomber.Client.Rendering;
-using System.Diagnostics;
 
 namespace Bomber.Client;
 
@@ -16,11 +15,6 @@ public partial class Game : Form
     private bool _proxyEnabled;
 
     private long _directRequests;
-    private long _proxyRequests;
-    private long _directElapsedTicks;
-    private long _proxyElapsedTicks;
-    private long? _directMemoryBytes;
-    private long? _proxyMemoryBytes;
     private readonly ClientGameState _gameState;
     private readonly GameRenderer _renderer;
 
@@ -157,27 +151,10 @@ public partial class Game : Form
 
             IGameServerConnection connection = _serverConnection;
             bool proxyEnabled = _proxyEnabled;
-            long startedAt = Stopwatch.GetTimestamp();
+            await connection.SendMovementAsync(request);
 
-            try
-            {
-                await connection.SendMovementAsync(request);
-            }
-            finally
-            {
-                long elapsedTicks = Stopwatch.GetTimestamp() - startedAt;
-
-                if (proxyEnabled)
-                {
-                    _proxyRequests++;
-                    _proxyElapsedTicks += elapsedTicks;
-                }
-                else
-                {
-                    _directRequests++;
-                    _directElapsedTicks += elapsedTicks;
-                }
-            }
+            if (!proxyEnabled)
+                _directRequests++;
         }
         finally
         {
@@ -207,49 +184,22 @@ public partial class Game : Form
 
     private void ShowConnectionStatistics()
     {
-        long memoryBytes = GC.GetTotalMemory(false);
-
-        if (_proxyEnabled)
-            _proxyMemoryBytes = memoryBytes;
-        else
-            _directMemoryBytes = memoryBytes;
-
-        double directMilliseconds = _directElapsedTicks * 1000.0 / Stopwatch.Frequency;
-        double proxyMilliseconds = _proxyElapsedTicks * 1000.0 / Stopwatch.Frequency;
-
-        double directAverage = _directRequests > 0
-            ? directMilliseconds / _directRequests
-            : 0;
-
-        double proxyAverage = _proxyRequests > 0
-            ? proxyMilliseconds / _proxyRequests
-            : 0;
-
-        string directMemory = _directMemoryBytes.HasValue
-            ? $"{_directMemoryBytes.Value / 1024.0 / 1024.0:F2} MB"
-            : "not measured";
-
-        string proxyMemory = _proxyMemoryBytes.HasValue
-            ? $"{_proxyMemoryBytes.Value / 1024.0 / 1024.0:F2} MB"
-            : "not measured";
+        long forwarded = _proxyConnection.ForwardedRequests;
+        long skipped = _proxyConnection.SkippedRequests;
 
         string statistics =
             $"Direct connection:\n" +
-            $"Movement calls: {_directRequests}\n" +
-            $"Average call time: {directAverage:F3} ms\n" +
-            $"Managed memory: {directMemory}\n\n" +
+            $"Movement calls: {_directRequests}\n\n" +
             $"Proxy connection:\n" +
-            $"Movement calls: {_proxyRequests}\n" +
-            $"Forwarded: {_proxyConnection.ForwardedRequests}\n" +
-            $"Skipped: {_proxyConnection.SkippedRequests}\n" +
-            $"Average call time: {proxyAverage:F3} ms\n" +
-            $"Managed memory: {proxyMemory}\n\n" +
+            $"Movement calls: {forwarded + skipped}\n" +
+            $"Forwarded: {forwarded}\n" +
+            $"Skipped: {skipped}\n\n" +
             $"Current mode: {(_proxyEnabled ? "Proxy" : "Direct")}";
 
         MessageBox.Show(
             this,
             statistics,
-            "Proxy measurements",
+            "Proxy statistics",
             MessageBoxButtons.OK,
             MessageBoxIcon.Information);
     }

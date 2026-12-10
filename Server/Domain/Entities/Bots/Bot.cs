@@ -19,13 +19,20 @@ namespace Bomber.Domain.Entities.Bots
 
         public void SetStrategy(BotStrategy strategy)
         {
+            Position? previousTarget = this.strategy.GetMovementTarget();
             strategy.SetBot(this);
+            strategy.ContinueMovementTowards(previousTarget);
             this.strategy = strategy;
         }
 
         public List<GridPosition> GetRemainingPath()
         {
             return strategy.GetRemainingPath();
+        }
+
+        public Position? GetMovementTarget()
+        {
+            return strategy.GetMovementTarget();
         }
 
         public void Update(float deltaTime)

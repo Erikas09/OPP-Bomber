@@ -126,8 +126,9 @@ namespace Bomber.Domain.Entities.Bots
             while (details[x, y].parent.X != x || details[x, y].parent.Y != y)
             {
                 path.Push(new(x, y));
-                x = details[x, y].parent.X;
-                y = details[x, y].parent.Y;
+                GridPosition parent = details[x, y].parent;
+                x = parent.X;
+                y = parent.Y;
             }
 
             path.Push(new(x, y));
